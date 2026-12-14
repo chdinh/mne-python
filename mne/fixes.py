@@ -172,7 +172,8 @@ class _EstimatorMixin:
         )
 
     def _param_names(self):
-        return inspect.getfullargspec(self.__init__).args[1:]
+        spec = inspect.getfullargspec(self.__init__)
+        return spec.args[1:] + spec.kwonlyargs
 
     def get_params(self, deep=True):
         """Get parameters for this estimator.

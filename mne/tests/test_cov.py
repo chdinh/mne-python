@@ -38,6 +38,9 @@ from mne._fiff.pick import _DATA_CH_TYPES_SPLIT
 from mne.channels import equalize_channels
 from mne.cov import (
     _auto_low_rank_model,
+    _cross_val,
+    _gaussian_loglik_scorer,
+    _RegCovariance,
     _regularized_covariance,
     compute_whitener,
     prepare_noise_cov,
@@ -799,6 +802,36 @@ def test_compute_covariance_auto_reg(rank):
     pytest.raises(
         ValueError, compute_covariance, epochs, method="shrunk", scalings=dict(misc=123)
     )
+
+
+def test_reg_covariance_clone():
+    """Test that cloning keeps keyword-only parameters of _RegCovariance."""
+    pytest.importorskip("sklearn")
+    from sklearn.base import clone
+    from sklearn.model_selection import KFold
+
+    info = create_info(4, 1000.0, "eeg")
+    est = _RegCovariance(info, eeg=0.2, seeg=0.3, assume_centered=True)
+    params = est.get_params()
+    assert params["seeg"] == 0.3
+    assert params["assume_centered"] is True
+    clone_params = clone(est).get_params()
+    assert clone_params.pop("info")["ch_names"] == info["ch_names"]
+    assert clone_params == {k: v for k, v in params.items() if k != "info"}
+
+    # the cross-validated log-likelihood scores estimators with the same params
+    rng = np.random.default_rng(0)
+    data = rng.standard_normal((300, 4)) + 1.0
+    cv = KFold(3)
+    want = np.mean(
+        [
+            _gaussian_loglik_scorer(
+                _RegCovariance(**params).fit(data[train]), data[test]
+            )
+            for train, test in cv.split(data)
+        ]
+    )
+    assert_allclose(_cross_val(data, est, cv, n_jobs=None), want, rtol=1e-12)
 
 
 def _cov_rank(cov, info, proj=True):
