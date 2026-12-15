@@ -3261,7 +3261,9 @@ def volume_label_adjacency(src, subject, subjects_dir, *, aseg="auto", labels=No
         A sparse adjacency matrix containing a 1 for labels that are adjacent and 0
         otherwise.
     labels : list of str
-        The names of the labels which contain at least one source point.
+        The names of the labels, in the order of the rows and columns of
+        ``label_adjacency``. Labels that contain no source point are included;
+        they are not adjacent to any label.
 
     See Also
     --------
