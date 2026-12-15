@@ -285,6 +285,24 @@ def test_reconstruct_proj_forward(raw_orig, eeg_forward):
     assert_allclose(got_bad[0], evoked_bad.data[0])
 
 
+def test_reconstruct_proj_forward_rank_dict(raw_orig, eeg_forward):
+    """Test that a rank dict only uses the ranks of reconstructed channel types."""
+    raw = raw_orig.copy().pick(eeg_forward.ch_names)
+    evoked = EvokedArray(raw.get_data()[:, :10], raw.info, tmin=0.0)
+    evoked.add_proj(
+        _make_test_proj(
+            evoked.ch_names,
+            np.arange(1.0, len(evoked.ch_names) + 1.0),
+            "Forward reconstruction",
+        ),
+        verbose=False,
+    )
+    expected = _direct_forward_reconstruction(evoked, eeg_forward, 3)
+    for rank in ({"eeg": 3, "meg": 60}, {"mag": 1, "eeg": 3}):
+        got = evoked.copy().reconstruct_proj(forward=eeg_forward, rank=rank).data
+        assert_allclose(got, expected, rtol=1e-10, atol=1e-12)
+
+
 def test_reconstruct_proj_forward_rank_info(eeg_forward):
     """Test that rank='info' only uses projectors selected for reconstruction."""
     ch_names = eeg_forward["info"]["ch_names"]

@@ -12,7 +12,7 @@ import numpy as np
 
 from .._fiff.constants import FIFF
 from .._fiff.meas_info import _simplify_info
-from .._fiff.pick import pick_channels_forward, pick_info, pick_types
+from .._fiff.pick import _picks_by_type, pick_channels_forward, pick_info, pick_types
 from .._fiff.proj import _has_eeg_average_ref_proj, make_projector
 from ..bem import _check_origin
 from ..cov import Covariance, make_ad_hoc_cov
@@ -195,6 +195,12 @@ def _map_meg_or_eeg_channels(
             info_from["projs"],
             nfree=1,
         )
+        if isinstance(rank, dict):
+            # only use the ranks of the channel types mapped here
+            ch_types = [
+                ch_type for ch_type, _ in _picks_by_type(info_from, meg_combined=True)
+            ]
+            rank = {ch_type: rank[ch_type] for ch_type in ch_types if ch_type in rank}
         rank_int = _compute_rank_int(field_cov, rank=rank, info=info_from)
         fmd = dict(
             kind=kind,
