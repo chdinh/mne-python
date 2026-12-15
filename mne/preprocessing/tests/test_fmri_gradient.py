@@ -68,6 +68,15 @@ def test_tr_events_validity():
     with pytest.raises(ValueError, match=r"TR spacings are not"):
         GradientRemover(data, trs)
 
+    # onsets before the start of the data would be read from its end
+    trs = _sample_trs() - 3 * SAMPS_PER_TR
+    with pytest.raises(ValueError, match=r"TR onsets must be non-negative"):
+        GradientRemover(data, trs)
+    trs = _sample_trs_longform()
+    trs[:, 0] -= 3 * SAMPS_PER_TR
+    with pytest.raises(ValueError, match=r"TR onsets must be non-negative"):
+        GradientRemover(data, trs)
+
     # both short and long form give the same result
     gr = GradientRemover(data, _sample_trs())
     assert gr.tr_spacing == SAMPS_PER_TR

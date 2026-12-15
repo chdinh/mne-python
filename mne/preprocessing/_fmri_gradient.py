@@ -239,6 +239,11 @@ class GradientRemover:
             raise ValueError(
                 f"tr_tol must be a non-negative integer (received {tr_tol})."
             )
+        if np.any(tr_events < 0):
+            raise ValueError(
+                "TR onsets must be non-negative sample numbers (got "
+                f"{np.min(tr_events)})."
+            )
         diffs = np.diff(tr_events)
         median_spacing = np.median(diffs)
         deviation = np.abs(diffs - median_spacing)
