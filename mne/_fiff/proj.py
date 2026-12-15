@@ -15,6 +15,7 @@ from ..defaults import _BORDER_DEFAULT, _EXTRAPOLATE_DEFAULT, _INTERPOLATION_DEF
 from ..fixes import _safe_svd
 from ..utils import (
     _check_option,
+    _check_preload,
     _check_rank,
     _validate_type,
     _verbose_control,
@@ -1023,6 +1024,7 @@ class ProjMixin:
                 "rank='full' is incompatible with Forward reconstruction "
                 "after projection; use rank='info', None, or an explicit rank dict"
             )
+        _check_preload(self, "reconstruct_proj")
 
         if projs is None:
             if len(self.info["projs"]) == 0:
@@ -1070,7 +1072,7 @@ class ProjMixin:
                 forward=forward,
                 rank=rank,
             )
-            self.data[..., picks, :] = np.matmul(mapping, self.data[..., picks, :])  # type: ignore (.data is attr of inst, not ProjMixin)
+            self._data[..., picks, :] = np.matmul(mapping, self._data[..., picks, :])
         return self
 
 

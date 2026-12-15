@@ -213,6 +213,31 @@ def test_reconstruct_proj(raw_orig, events):
         )
 
 
+def test_reconstruct_proj_raw_epochs(raw_orig, events):
+    """Test SSP projector reconstruction of Raw and Epochs."""
+    picks = (0, 1, 2, 3, 4, 6, 7, 61, 122, 183, 244, 305)
+    raw = raw_orig.copy().crop(0, 6).pick(picks)
+    raw.add_proj([], remove_existing=True)
+    raw.add_proj(compute_proj_raw(raw, n_grad=1, n_mag=1, n_eeg=0), verbose=False)
+    epochs = Epochs(
+        raw, events[:3], None, -0.1, 0.1, baseline=None, proj=False, preload=True
+    )
+
+    # each time point (and each epoch) is reconstructed as the Evoked would be
+    expected = EvokedArray(raw.get_data(), raw.info).reconstruct_proj().data
+    reconstructed = raw.copy().reconstruct_proj().get_data()
+    assert_allclose(reconstructed, expected)
+    assert not np.allclose(reconstructed, raw.copy().apply_proj().get_data(), atol=0)
+    reconstructed = epochs.copy().reconstruct_proj().get_data()
+    for epoch, this_reconstructed in zip(epochs.get_data(), reconstructed):
+        expected = EvokedArray(epoch, epochs.info).reconstruct_proj().data
+        assert_allclose(this_reconstructed, expected)
+
+    raw = read_raw_fif(raw_fname)
+    with pytest.raises(RuntimeError, match="requires raw data to be loaded"):
+        raw.reconstruct_proj()
+
+
 @pytest.fixture(scope="module")
 def eeg_forward():
     """Create a small local EEG forward for projection reconstruction tests."""
