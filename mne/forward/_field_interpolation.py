@@ -184,9 +184,10 @@ def _map_meg_or_eeg_channels(
             forward, include=info_from["ch_names"], ordered=True
         )
         assert forward["sol"]["row_names"] == info_from["ch_names"]
-        lead_field = forward["sol"]["data"]
-        # Form the sensor-space field covariance from the Forward gain matrix.
+        # The gain matrix is float32 when read from disk; form the sensor-space field
+        # covariance in float64 because its pseudoinverse amplifies rounding errors.
         # As with any Gram representation, very weak modes can be numerically unstable.
+        lead_field = forward["sol"]["data"].astype(np.float64, copy=False)
         dots = lead_field @ lead_field.T
         field_cov = Covariance(
             dots,

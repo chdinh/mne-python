@@ -285,6 +285,28 @@ def test_reconstruct_proj_forward(raw_orig, eeg_forward):
     assert_allclose(got_bad[0], evoked_bad.data[0])
 
 
+def test_reconstruct_proj_forward_float32(raw_orig, eeg_forward):
+    """Test Forward reconstruction with a float32 gain matrix (as read from disk)."""
+    raw = raw_orig.copy().pick(eeg_forward.ch_names)
+    evoked = EvokedArray(raw.get_data()[:, :10], raw.info, tmin=0.0)
+    evoked.add_proj(
+        _make_test_proj(
+            evoked.ch_names,
+            np.arange(1.0, len(evoked.ch_names) + 1.0),
+            "Forward reconstruction",
+        ),
+        verbose=False,
+    )
+    forward_32 = eeg_forward.copy()
+    forward_32["sol"]["data"] = eeg_forward["sol"]["data"].astype(np.float32)
+    forward_64 = eeg_forward.copy()
+    forward_64["sol"]["data"] = forward_32["sol"]["data"].astype(np.float64)
+    for rank in (None, {"eeg": 3}):
+        want = evoked.copy().reconstruct_proj(forward=forward_64, rank=rank).data
+        got = evoked.copy().reconstruct_proj(forward=forward_32, rank=rank).data
+        assert_allclose(got, want, rtol=1e-10, atol=1e-12 * np.abs(want).max())
+
+
 def test_reconstruct_proj_forward_rank_info(eeg_forward):
     """Test that rank='info' only uses projectors selected for reconstruction."""
     ch_names = eeg_forward["info"]["ch_names"]
